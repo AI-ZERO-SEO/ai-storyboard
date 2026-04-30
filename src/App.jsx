@@ -103,47 +103,50 @@ function App() {
     }
   }
 
-  const handleAiRewrite = (index) => {
+  const handleAiRewrite = async (index) => {
     if (!aiPrompt.trim()) return alert('수정할 내용을 프롬프트로 입력해주세요.')
     
     setIsGenerating(true)
     
-    setTimeout(() => {
-      const newData = [...storyboardData]
-      const p = aiPrompt.toLowerCase()
+    try {
+      const sectionData = storyboardData[index]
       
-      let newMainCopy = ''
-      let newSubCopy = ''
-      
-      if (p.includes('40대') || p.includes('프리미엄') || p.includes('고급') || p.includes('럭셔리') || p.includes('엄마')) {
-        newMainCopy = `우아하게 빛나는 귀족 피부의 시작,\n클래스가 다른 클렌징 리추얼.`
-        newSubCopy = `시간이 흘러도 변치 않는 아름다움을 원하신다면.\n피부 본연의 품격을 높여주는 더블 트러플의 진귀한 에너지를 직접 경험해 보세요.`
-      } else if (p.includes('20대') || p.includes('mz') || p.includes('톡톡') || p.includes('트렌디') || p.includes('귀엽게')) {
-        newMainCopy = `요즘 애들의 갓벽한 세안법!\n오일에서 폼으로 1초 매직 폼폼✨`
-        newSubCopy = `귀찮고 피곤한 이중세안? 우린 한 번에 끝내지!\n모공 속에 낀 워터프루프 픽서까지 순삭하고 깐달걀 피부 겟챠-💕`
-      } else if (p.includes('강조') || p.includes('숫자') || p.includes('확실') || p.includes('임상') || p.includes('신뢰')) {
-        newMainCopy = `※ 세정력 99.9% ※\n단 1회 사용으로 증명된 압도적 결과.`
-        newSubCopy = `타협 없는 완벽주의 클렌징 테크놀로지.\n깐깐한 임상 시험으로 확인된 초미세먼지 완벽 제거 효과를 직접 확인하십시오.`
-      } else if (p.includes('순하게') || p.includes('민감성') || p.includes('저자극') || p.includes('성분') || p.includes('부드러운')) {
-        newMainCopy = `가장 여린 피부를 위한\n가장 다정한 스킨케어 세안.`
-        newSubCopy = `피부 자극 지수 0.00 판정.\n피부가 숨쉬는 편안함, 성분까지 착한 비건 처방으로 예민한 날에도 안심하고 세안하세요.`
-      } else {
-        newMainCopy = `당신의 피부가 기다려온\n궁극의 마이크로 클렌징 혁명.`
-        newSubCopy = `세안의 패러다임을 바꿀 혁신적인 하이브리드 포뮬러.\n부드럽게 닿고 완벽하게 지워내어, 세안 직후 더욱 맑아지는 투명함을 선사합니다.`
+      const response = await fetch('/api/regenerate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          apiKey,
+          productName,
+          sectionData,
+          prompt: aiPrompt
+        })
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'AI 부분 수정 실패')
       }
 
-      // Add a slight AI indicator
+      const result = await response.json()
+
+      const newData = [...storyboardData]
       newData[index] = {
         ...newData[index],
-        main_copy: `[✨ AI 재작성] ${newMainCopy}`,
-        sub_copy: newSubCopy
+        main_copy: result.main_copy,
+        sub_copy: result.sub_copy
       }
       
       setStoryboardData(newData)
-      setIsGenerating(false)
       setEditingIndex(null)
       setAiPrompt('')
-    }, 2000)
+    } catch (error) {
+      console.error('Error rewriting section:', error)
+      alert(`AI 수정 중 오류가 발생했습니다: ${error.message}`)
+    } finally {
+      setIsGenerating(false)
+    }
   }
 
   return (

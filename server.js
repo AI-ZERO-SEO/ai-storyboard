@@ -174,6 +174,64 @@ ${extractedText.substring(0, 30000)} // Gemini flash 2.0 context window is large
   }
 });
 
+app.post('/api/regenerate', async (req, res) => {
+  try {
+    const { apiKey, productName, sectionData, prompt } = req.body;
+
+    if (!apiKey) {
+      return res.status(400).json({ error: 'Gemini API 키가 제공되지 않았습니다.' });
+    }
+
+    if (!sectionData || !prompt) {
+      return res.status(400).json({ error: '섹션 데이터와 수정 요청 프롬프트가 필요합니다.' });
+    }
+
+    const ai = new GoogleGenAI({ apiKey });
+
+    const systemInstruction = `당신은 탑티어 뷰티/마케팅 카피라이터입니다.
+주어진 기획서 섹션 내용을 바탕으로, 사용자의 추가 요청(프롬프트)을 반영하여 해당 섹션의 '메인 카피'와 '바디 카피'만 새롭게 재작성하세요.
+상품명은 "${productName}" 입니다.
+응답은 반드시 JSON 형식으로만 반환해야 하며, 마크다운( \`\`\`json 등)을 포함하지 마세요.
+JSON 구조: { "main_copy": "새로운 메인 카피", "sub_copy": "새로운 바디 카피" }`;
+
+    const userPrompt = `[원본 섹션 내용]
+섹션 구분: ${sectionData.section_title}
+현재 메인 카피: ${sectionData.main_copy}
+현재 바디 카피: ${sectionData.sub_copy}
+
+[사용자 수정 요청]
+${prompt}
+
+위 요청을 반영하여 JSON 형태로 재작성해주세요.`;
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-flash-latest',
+      contents: userPrompt,
+      config: {
+        systemInstruction,
+        responseMimeType: "application/json",
+      }
+    });
+
+    const responseText = response.text().trim();
+    
+    try {
+      const parsedJson = JSON.parse(responseText);
+      res.json({
+        main_copy: `[✨ AI 재작성] ${parsedJson.main_copy}`,
+        sub_copy: parsedJson.sub_copy
+      });
+    } catch (parseError) {
+      console.error('JSON 파싱 오류:', parseError, responseText);
+      res.status(500).json({ error: 'AI 응답을 처리하는 중 오류가 발생했습니다.' });
+    }
+
+  } catch (error) {
+    console.error('Regenerate API Error:', error);
+    res.status(500).json({ error: error.message || '서버 오류가 발생했습니다.' });
+  }
+});
+
 // Serve static files from the React app
 app.use(express.static(path.join(__dirname, 'dist')));
 
