@@ -149,7 +149,7 @@ function App() {
   return (
     <div className="app-wrapper">
       <header className="main-header">
-        <h1>AI Web Spec Storyboard Builder</h1>
+        <h1>사이먼과 함께하는 신나는 웹기술서</h1>
         <p>기획자, 디자이너, 개발자가 즉시 소통 가능한 실무용 상세페이지 기획서 자동 생성</p>
       </header>
 
