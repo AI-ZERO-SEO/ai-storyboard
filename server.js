@@ -213,7 +213,7 @@ ${prompt}
       }
     });
 
-    const responseText = response.text().trim();
+    const responseText = (response.text || '').trim();
     
     try {
       const parsedJson = JSON.parse(responseText);
